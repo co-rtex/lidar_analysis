@@ -1,0 +1,16 @@
+{
+  "name": "lidar-research-studio-dev",
+  "private": true,
+  "description": "Browser-test and benchmark tooling for the LiDAR Research Studio (not part of the app). Install with: npm ci --prefix studio",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "browsers": "playwright install chromium",
+    "e2e": "node tests/e2e/linked_workflow.js"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

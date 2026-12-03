@@ -1,0 +1,48 @@
+# Exact Python packages the Studio's FIXTURE regeneration was verified with
+# (studio/data-raw/make_fixture_dataset.sh, run on macOS 26 / Apple Silicon, 2026-12-03:
+# output byte-identical to the committed studio/data/fixture/).
+#
+# This is Studio development tooling only. It is NOT an approved pin set for the pipeline:
+# the repository's requirements.txt stays intentionally unpinned.
+#
+#   mamba create -y -n lidar-pipeline -c conda-forge --override-channels python=3.12.16 pip
+#   ~/miniforge3/envs/lidar-pipeline/bin/python -m pip install -r studio/environment/fixture-python-requirements.txt
+#
+# Equivalent to `pip install -r requirements.txt` resolved on that date.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+contourpy==1.4.0
+cycler==0.12.1
+fastapi==0.165.1
+fonttools==4.69.1
+h11==0.16.0
+httpcore2==2.17.1
+httpx2==2.17.1
+idna==3.20
+iniconfig==2.3.1
+Jinja2==3.1.6
+kiwisolver==1.5.1
+MarkupSafe==3.0.4
+matplotlib==3.11.2
+numpy==2.5.5
+opentelemetry-api==1.45.3
+pandas==3.1.2
+pillow==13.0.0
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pyparsing==3.3.3
+pytest==9.2.0
+python-dateutil==4.0.0
+python-multipart==0.0.34
+PyYAML==6.0.4
+scipy==1.18.1
+starlette==1.10.0
+truststore==0.10.5
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+uvicorn==0.55.0

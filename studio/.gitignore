@@ -3,3 +3,8 @@ bench/data/
 bench/out/
 *.Rhistory
 .Rproj.user/
+
+# Browser-test tooling installed by `npm ci --prefix studio` (pinned in package.json / package-lock.json).
+node_modules/
+# Screenshots and server logs written by `studio/dev.sh e2e`; the committed walkthrough images are docs/screenshots/.
+.dev-output/
