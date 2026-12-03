@@ -1,0 +1,8 @@
+origin: fixture
+label: "REPOSITORY FIXTURE - real scan, ASSUMED calibration, not research values"
+generator: studio/data-raw/make_fixture_dataset.sh
+source: lidar_analysis/example_data/2026_04_28_1
+description: >-
+  Output of the unchanged pipeline on the repository's three-plant example scan, with an
+  assumed cart calibration (m_per_click 0.0001, lidar_height_m 1.0). No plot key exists for
+  this scan, so every target is unmapped; the field map falls back to LiDAR row x position.

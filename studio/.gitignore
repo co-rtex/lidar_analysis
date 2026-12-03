@@ -1,0 +1,5 @@
+# Large benchmark data is generated on demand (studio/bench/README in studio/README.md), never committed.
+bench/data/
+bench/out/
+*.Rhistory
+.Rproj.user/

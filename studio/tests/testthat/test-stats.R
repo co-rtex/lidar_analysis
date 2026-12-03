@@ -1,0 +1,37 @@
+test_that("trait_summary counts missing and non-finite separately and excludes them", {
+  s <- trait_summary(c(1, 2, 3, 4, NA, NaN, Inf, -Inf))
+  expect_equal(s$n, 4); expect_equal(s$n_missing, 1); expect_equal(s$n_nonfinite, 3)
+  expect_equal(s$mean, 2.5); expect_equal(s$sd, sd(1:4)); expect_equal(s$median, 2.5)
+  expect_equal(c(s$q1, s$q3), unname(quantile(1:4, c(.25, .75), type = 7)))
+  expect_equal(s$low, s$q1 - 1.5 * (s$q3 - s$q1))
+})
+test_that("edge cases: empty, single value, zero mean", {
+  expect_equal(trait_summary(c(NA, NaN))$n, 0)
+  expect_true(is.nan(trait_summary(numeric())$mean))
+  one <- trait_summary(5); expect_equal(one$n, 1); expect_true(is.nan(one$sd)); expect_true(is.nan(one$cv))
+  expect_true(is.nan(trait_summary(c(-1, 1))$cv))
+})
+test_that("tukey_flags flag per group and never drop values", {
+  x <- c(1, 1.1, 0.9, 1.05, 10, 2, 2.1, 1.95, 2.05, 2)
+  g <- rep(c("a", "b"), each = 5)
+  f <- tukey_flags(x, g)
+  expect_length(f, length(x))
+  expect_equal(f[5], "high"); expect_true(all(f[6:10] == ""))
+  expect_true(all(tukey_flags(c(1, 2, 3)) == ""))   # too few values: no fences
+})
+test_that("pair_correlation guards n < 3 and zero variance; clamps", {
+  expect_true(is.nan(pair_correlation(c(1, 2), c(1, 2))$r))
+  expect_true(is.nan(pair_correlation(c(1, 1, 1), c(1, 2, 3))$r))
+  expect_equal(pair_correlation(1:5, c(2, 4, 6, 8, 10))$r, 1)
+  expect_equal(pair_correlation(c(1, 2, 3, NA, Inf), c(3, 2, 1, 4, 5))$n, 3)
+  set.seed(1); x <- rnorm(50); y <- x + rnorm(50)
+  expect_equal(pair_correlation(x, y)$r, cor(x, y), tolerance = 1e-12)
+})
+test_that("ols_fit agrees with lm and residuals are y - fitted", {
+  set.seed(2); x <- runif(30); y <- 2 + 3 * x + rnorm(30, sd = .1)
+  f <- ols_fit(x, y); m <- lm(y ~ x)
+  expect_equal(c(f$intercept, f$slope), unname(coef(m)), tolerance = 1e-10)
+  expect_equal(f$r2, summary(m)$r.squared, tolerance = 1e-10)
+  expect_equal(ols_residuals(f, x, y), unname(residuals(m)), tolerance = 1e-10)
+  expect_true(is.nan(ols_fit(1:2, 1:2)$slope))
+})

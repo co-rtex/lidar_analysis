@@ -1,0 +1,41 @@
+test_that("synthetic experiment loads with provenance and injected defects visible", {
+  e <- load_experiment(SYN_DIR)
+  expect_equal(e$origin, "synthetic"); expect_match(e$origin_label, "SYNTHETIC")
+  expect_equal(nrow(e$dates), 6)
+  expect_true(all(c("height_m", "pai_m2_m2", "points") %in% e$traits$name))
+  expect_equal(e$traits$kind[e$traits$name == "mta_qc_pass"], "flag")
+  # injected: duplicate key on 2026_05_21, Inf pai, failed rerun, unmapped border targets
+  expect_equal(sum(e$obs$.dup_count > 1 & e$obs$date == "2026_05_21"), 2)
+  expect_true(any(is.infinite(e$obs$pai_m2_m2)))
+  expect_true(any(e$issues$category == "processing" & e$issues$severity == "warning"))
+  expect_true(any(!e$obs$.mapped))
+  expect_true(all(nzchar(e$obs$.source_sha256)))
+})
+test_that("parse_numeric distinguishes missing, NaN and Inf", {
+  expect_identical(parse_numeric(c("1.5", "", "NA", "nan", "inf", "-inf", "abc")),
+                   c(1.5, NA, NA, NaN, Inf, -Inf, NA))
+})
+test_that("real pipeline fixture loads: wide schema, all unmapped, no plot key", {
+  e <- load_experiment(FIX_DIR)
+  expect_equal(e$origin, "fixture"); expect_equal(nrow(e$obs), 6)
+  expect_gt(nrow(e$traits), 100)
+  expect_true(all(!e$obs$.mapped)); expect_null(e$plot_key)
+  expect_equal(sort(unique(e$obs$side)), c("left", "right"))
+  lay <- field_map_layout(qc_flags(e$obs, "height_m"), e$plot_key)
+  expect_match(lay$layout, "provisional"); expect_equal(nrow(lay$obs), 6)
+})
+test_that("missing results.csv is reported, not fatal", {
+  d <- file.path(tempdir(), "EXP_missing"); dir.create(file.path(d, "2026_01_01"), recursive = TRUE)
+  dir.create(file.path(d, "2026_01_02"))
+  file.copy(file.path(SYN_DIR, "2026_05_14", "results.csv"), file.path(d, "2026_01_02", "results.csv"))
+  e <- load_experiment(d)
+  expect_true(any(e$issues$severity == "error" & e$issues$date == "2026_01_01"))
+  expect_true(any(e$issues$category == "provenance"))
+  expect_gt(nrow(e$obs), 0)
+})
+test_that("config differences detect the ray_box change between date groups", {
+  e <- load_experiment(SYN_DIR)
+  d <- config_differences(e$configs)
+  expect_equal(d$key, "analysis.ray_box.x_near_m")
+  expect_equal(unname(config_groups(e$configs, e$dates$date)), c("A", "A", "A", "B", "B", "B"))
+})

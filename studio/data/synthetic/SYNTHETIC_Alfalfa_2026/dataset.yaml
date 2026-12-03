@@ -1,0 +1,19 @@
+origin: synthetic
+label: SYNTHETIC DATA - generated, not measured
+generator: studio/data-raw/make_synthetic.R
+seed: 20261203
+description: 'Synthetic alfalfa-like experiment. Logistic growth per genotype, a thinning
+  treatment, a spatial gradient and a +3% right-side bias. Injected defects: 3% missing
+  observations, one missing pass (date 5), one 2.5x height outlier per date, NaN/Inf/blank
+  cells, one duplicated observation (date 2), two unmapped border plants, a config
+  change from date 4, ambiguous and unmatched ground truth.'
+rows: 8
+positions: 20
+dates:
+- 2026_05_14
+- 2026_05_21
+- 2026_05_28
+- 2026_06_04
+- 2026_06_11
+- 2026_06_18
+

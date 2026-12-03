@@ -1,0 +1,6 @@
+experiment_name: SYNTHETIC_Alfalfa_2026
+date: 2026_06_11
+status: complete
+last_rerun_status: failed
+last_error: 'SYNTHETIC: simulated rerun failure for QC demonstration'
+
