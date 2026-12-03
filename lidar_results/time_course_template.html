@@ -147,7 +147,7 @@ function init(){ $('reportTitle').textContent=R.analysis+' — time course';$('s
  $('exportAllCSV').addEventListener('click',()=>download(`${R.analysis}_time_course_results.csv`,csv(R.records,R.columns),'text/csv'));
  $('exportTrendCSV').addEventListener('click',()=>download(`${R.analysis}_trend_${$('trait').value}.csv`,csv(trendData,['date','doy','measurement','n','mean','sd','median','q1','q3','min','max']),'text/csv'));
  $('exportTrendSVG').addEventListener('click',()=>exportSVG('trendChart',`${R.analysis}_trends.svg`));
- $('exportIndividualCSV').addEventListener('click',()=>download(`${R.analysis}_selected_trajectories.csv`,csv(individualData,['date','doy','row',R.kind,'id',$('trait').value]),'text/csv'));
+ $('exportIndividualCSV').addEventListener('click',()=>download(`${R.analysis}_selected_trajectories.csv`,csv(individualData.map(d=>({...d,doy:d.day_of_year})),['date','day_of_year','doy','row',R.kind,'id',$('trait').value]),'text/csv'));
  $('exportIndividualSVG').addEventListener('click',()=>exportSVG('individualChart',`${R.analysis}_individuals.svg`));
  $('exportPairCSV').addEventListener('click',()=>download(`${R.analysis}_paired_${$('trait').value}.csv`,csv(pairData,['id','row','position','date_start','date_end','x','y','change','per_day']),'text/csv'));
  $('exportPairSVG').addEventListener('click',()=>exportSVG('pairChart',`${R.analysis}_date_comparison.svg`));
