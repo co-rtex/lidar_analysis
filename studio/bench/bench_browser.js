@@ -6,7 +6,11 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [URL, LABEL, PID, REPS = '3'] = process.argv.slice(2);
 
-const rssMb = pid => { try { const s = fs.readFileSync(`/proc/${pid}/status`, 'utf8'); return Math.round(+s.match(/VmRSS:\s+(\d+)/)[1] / 1024); } catch { return null; } };
+// R server RSS in MB: /proc on Linux, `ps` elsewhere (macOS has no /proc). null if the PID is unknown.
+const rssMb = pid => {
+  try { const s = fs.readFileSync(`/proc/${pid}/status`, 'utf8'); return Math.round(+s.match(/VmRSS:\s+(\d+)/)[1] / 1024); } catch { /* not Linux */ }
+  try { const kb = +require('child_process').execFileSync('ps', ['-o', 'rss=', '-p', String(pid)], { encoding: 'utf8' }).trim(); return Number.isFinite(kb) && kb > 0 ? Math.round(kb / 1024) : null; } catch { return null; }
+};
 const idle = page => page.waitForFunction(() => window.Shiny && !document.documentElement.classList.contains('shiny-busy'), null, { timeout: 180000 });
 async function timed(page, action, until) {
   const t0 = Date.now(); await action(); await page.waitForFunction(until, null, { timeout: 180000 }); await idle(page); return Date.now() - t0;

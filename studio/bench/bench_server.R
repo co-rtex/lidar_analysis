@@ -8,8 +8,13 @@ STUDIO_DIR <- normalizePath("studio")
 source(file.path(STUDIO_DIR, "R", "_source_all.R")); studio_source(STUDIO_DIR)
 scale_dir <- if (length(args)) args[[1]] else file.path(STUDIO_DIR, "bench", "data", "SYNTHETIC_Scale_100k")
 
+# Resident set size of this R process in MB: /proc on Linux, `ps` elsewhere (macOS has no /proc).
 rss_mb <- function() {
-  s <- readLines("/proc/self/status"); as.numeric(gsub("[^0-9]", "", grep("^VmRSS", s, value = TRUE))) / 1024
+  if (file.exists("/proc/self/status")) {
+    s <- readLines("/proc/self/status"); return(as.numeric(gsub("[^0-9]", "", grep("^VmRSS", s, value = TRUE))) / 1024)
+  }
+  kb <- suppressWarnings(as.numeric(system2("ps", c("-o", "rss=", "-p", Sys.getpid()), stdout = TRUE)))
+  if (length(kb) == 1 && is.finite(kb)) kb / 1024 else NA_real_
 }
 time_it <- function(expr, reps = 5) {
   expr <- substitute(expr); env <- parent.frame()
