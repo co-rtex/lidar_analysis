@@ -23,6 +23,11 @@ register_analysis(
   },
   plot = function(res, input, ctx) {
     d <- res$obs[is.finite(res$obs[[res$trait]]), , drop = FALSE]
+    # Same empty-state guard as the other views. Without it an empty plot reaches ggplot2 and the manual
+    # side scale warns "No shared levels found" (e.g. briefly while the experiment changes and the old focus
+    # date no longer exists, or when the trait has no finite value on the focus date).
+    shiny::validate(shiny::need(nrow(d) > 0, paste0("No finite ", res$trait, " values with a LiDAR row on this date ",
+                                                    "with the current filters.")))
     d$.y <- d[[res$trait]]; d$.rowf <- factor(d$.row); d$.tip <- obs_tooltip(d, res$trait)
     d$.side <- if (res$split) d$side else "both"
     dodge <- ggplot2::position_dodge(width = 0.8)

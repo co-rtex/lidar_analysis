@@ -53,3 +53,17 @@ test_that("violin_by_row analysis registered without editing the app", {
   expect_s3_class(a$violin_by_row$plot(r, list(), list(exp = e, selected = character())), "ggplot")
   expect_equal(sum(r$summary$n) + sum(r$summary$n_missing) + sum(r$summary$n_nonfinite), sum(!is.na(r$obs$.row)))
 })
+
+test_that("violin_by_row: empty states show a validation message, not a ggplot2 scale warning", {
+  a <- registered_analyses()$violin_by_row
+  e <- load_experiment(FIX_DIR)
+  ctx <- list(exp = e, selected = character())
+  plot_of <- function(obs) a$plot(a$compute(obs, list(trait = "height_m", split_sides = TRUE), list(trait = "height_m")),
+                                  list(), ctx)
+  # Normal case: builds without any warning.
+  expect_no_warning(ggplot2::ggplot_build(plot_of(e$obs)))
+  # Stale focus date (no rows), trait with no finite value, no parsable LiDAR row.
+  all_na <- e$obs; all_na$height_m <- NA_real_
+  no_row <- e$obs; no_row$.row <- NA
+  for (obs in list(e$obs[0, ], all_na, no_row)) expect_error(plot_of(obs), class = "validation")
+})
