@@ -171,6 +171,8 @@ for(const id of ['gtId','gtRow','gtCol','rowMin','rowMax','idFilter','showFit'])
 $('clearFilters').addEventListener('click',()=>{$('rowMin').value='';$('rowMax').value='';$('idFilter').value='';renderGT()});
 $('downloadPairs').addEventListener('click',exportPairs);
 $('downloadSVG').addEventListener('click',exportSvg);
+$('exportMissing').addEventListener('click',exportMissingCSV);
+$('downloadPassQC').addEventListener('click',exportPassQC);
 if(!R.groundtruth.length){$('gtEmpty').hidden=false;$('gtApp').hidden=true;}else{
  setOptions($('gtDataset'),R.groundtruth.map((g,i)=>[i,g.filename]),'0');initGroundtruthDataset();
 }
