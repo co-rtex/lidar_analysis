@@ -259,8 +259,14 @@ def test_export_re_nests_marks_fields():
 
 # --- Nested ray_box handling ------------------------------------------------
 
+_COMPLETE_RAY_BOX = {
+    "ground_mode": "global_y", "bottom_agl_m": 0.2, "x_near_m": 0.4, "height_percentile": 99.99,
+    "height_buffer_m": 0.0, "grubbs_alpha": 0.0001, "layer_thickness_m": 0.10,
+}
+
+
 def test_nested_ray_box_section_flattened_correctly():
-    config = {"ray_box": {"ground_mode": "global_y", "bottom_agl_m": 0.2}}
+    config = {"ray_box": dict(_COMPLETE_RAY_BOX)}
     flat = svc.to_ui_representation(config)
     assert flat["ray_box_ground_mode"] == "global_y"
     assert flat["ray_box_bottom_agl_m"] == 0.2
@@ -268,6 +274,23 @@ def test_nested_ray_box_section_flattened_correctly():
     result = svc.validate(config)
     assert result.valid
     assert result.config.ray_box_ground_mode == "global_y"
+
+
+def test_partial_ray_box_geometry_is_reported_not_silently_completed():
+    """Since 2f0f20e build_config requires the full ray_box geometry once any
+    geometry key is set. The service must report that, naming what is missing,
+    rather than filling defaults in."""
+    config = {"ray_box": {"ground_mode": "global_y", "bottom_agl_m": 0.2}}
+    flat = svc.to_ui_representation(config)
+    assert flat["ray_box_ground_mode"] == "global_y"
+    assert flat["ray_box_bottom_agl_m"] == 0.2
+
+    result = svc.validate(config)
+    assert not result.valid
+    message = result.errors[0].message
+    assert "ray_box geometry must be complete" in message
+    for key in ("x_near_m", "height_percentile", "height_buffer_m", "grubbs_alpha", "layer_thickness_m"):
+        assert key in message
 
 
 def test_export_re_nests_ray_box_fields():
