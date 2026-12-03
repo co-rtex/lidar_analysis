@@ -311,3 +311,39 @@ def test_full_semantic_roundtrip_real_template(tmp_path):
     saved_text = target.read_text(encoding="utf-8")
     for hidden_name in ("reprocess_scans", "pai_run_conditional_profile", "run_topology"):
         assert hidden_name not in saved_text
+
+
+# --- M2: validate exactly what would be saved -------------------------------------
+
+def _saved_analysis_result(document):
+    """Validation of the analysis section exactly as render_document_yaml() writes it."""
+    return svc.validate(_yaml.safe_load(doc.render_document_yaml(document)))
+
+
+def test_validation_matches_the_saved_file_for_partial_ray_box():
+    """A flat edit of one ray_box field must not validate while the file it
+    would save (nested ray_box, incomplete) is rejected by the pipeline."""
+    document = doc.new_document("x")
+    for key in [k for k in document.analysis if k.startswith("ray_box_") and k != "ray_box_diagnostic"]:
+        document.analysis.pop(key)
+    document.analysis["ray_box_ground_mode"] = "global_y"
+    saved = _saved_analysis_result(document)
+    result = doc.validate_document(document)
+    assert result.valid == saved.valid
+    assert not result.valid
+
+
+def test_validation_matches_the_saved_file_for_real_template():
+    document = doc.load_document(REAL_TEMPLATE_PATH)
+    result = doc.validate_document(document)
+    saved = _saved_analysis_result(document)
+    assert result.valid and saved.valid
+    assert result.analysis_result.config == saved.config
+
+
+def test_locked_field_conflict_still_reported_when_rendering_would_refuse():
+    document = doc.new_document("x")
+    document.analysis["mta_fit_angle_min_deg"] = 10.0
+    result = doc.validate_document(document)
+    assert not result.valid
+    assert result.analysis_result.errors

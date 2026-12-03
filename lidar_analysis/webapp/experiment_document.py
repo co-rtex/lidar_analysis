@@ -202,6 +202,19 @@ def new_document(experiment_name: str, **outer_overrides: Any) -> ExperimentConf
     )
 
 
+def _analysis_as_saved(analysis: dict) -> dict:
+    """The analysis section exactly as render_document_yaml() would write it,
+    so validation judges the file that will be saved, not the flat editing
+    form (build_config reads some settings, e.g. the ray_box completeness
+    check, only from the nested sections). If rendering would refuse a
+    LOCKED-field conflict, the flat dict is validated instead so that
+    conflict is still reported by config_service.validate()."""
+    try:
+        return analysis_service.from_ui_representation(analysis)
+    except analysis_service.LockedFieldViolation:
+        return analysis
+
+
 def validate_document(document: ExperimentConfigDocument) -> DocumentValidationResult:
     """document-level structural validation + config_service (P1B)
     validation of the analysis section, which itself calls the real
@@ -209,7 +222,7 @@ def validate_document(document: ExperimentConfigDocument) -> DocumentValidationR
     whether the analysis section is valid -- both sets of errors are
     always reported together, not short-circuited."""
     document_errors = _validate_processing_block(document.processing)
-    analysis_result = analysis_service.validate(document.analysis)
+    analysis_result = analysis_service.validate(_analysis_as_saved(document.analysis))
     return DocumentValidationResult(
         valid=(not document_errors) and analysis_result.valid,
         document_errors=document_errors,
