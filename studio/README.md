@@ -10,31 +10,94 @@ loaded: a banner on every view, captions on every figure, and a `data_origin` co
 
 ## Install and start
 
-R packages come from conda-forge through a fully pinned explicit lock (194 packages, R 4.3.3,
-shiny 1.11.1, bslib 0.9.0, ggplot2 3.5.2, ggiraph 0.8.12, plotly 4.11.0, DT 0.34.0, testthat 3.2.3).
-CRAN was not reachable from the build machine (proxy 403), so `renv` + CRAN was not an option here.
-The same lock can be used on Central, but that requires approval (see the end of this file).
+R packages come from conda-forge through fully pinned explicit locks, one per platform, with the same
+R package versions on both (R 4.3.3, shiny 1.11.1, bslib 0.9.0, ggplot2 3.5.2, ggiraph 0.8.12,
+plotly 4.11.0, DT 0.34.0, testthat 3.2.3). CRAN was not reachable from the original build machine
+(proxy 403), so `renv` + CRAN was not an option there. Using a lock on Central requires approval
+(see the end of this file).
+
+| Platform | Lock | Status |
+|---|---|---|
+| macOS, Apple Silicon (osx-arm64) | `studio/environment/conda-osx-arm64.lock.txt` (208 packages) | verified 2026-12-03, macOS 26.6 |
+| Linux x86-64 (linux-64) | `studio/environment/conda-linux-64.lock.txt` (194 packages) | verified on the original build machine |
+| Intel Mac, Windows, Linux arm64 | none | not built, not tested |
+
+All commands run from the repository root.
+
+### macOS (Apple Silicon)
+
+Prerequisites: [Miniforge](https://github.com/conda-forge/miniforge) (provides `mamba`/`conda`, conda-forge
+only). Node ≥ 20 (required by Playwright 1.65) is needed only for the browser test.
 
 ```bash
-micromamba create -y -p ./studio-env --file studio/environment/conda-linux-64.lock.txt
+studio/dev.sh setup     # creates conda env "lidar-studio" from the osx-arm64 lock; installs Playwright + Chromium
+studio/dev.sh start     # then open http://127.0.0.1:8787  (Ctrl-C stops it)
 ```
 
-```bash
-export PATH="$PWD/studio-env/bin:$PATH" LANG=C.UTF-8 LC_ALL=C.UTF-8
-```
+The same, without the script:
 
 ```bash
+mamba create -y -n lidar-studio --file studio/environment/conda-osx-arm64.lock.txt
+export PATH="$HOME/miniforge3/envs/lidar-studio/bin:$PATH" LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 Rscript -e 'shiny::runApp("studio", host = "127.0.0.1", port = 8787, launch.browser = FALSE)'
 ```
 
-Then open http://127.0.0.1:8787. All commands run from the repository root.
+macOS notes:
+
+- The env lives in Miniforge's `envs/`, outside the repository, so the working tree stays clean.
+- Use `en_US.UTF-8`. `C.UTF-8`, used on Linux below, is not a macOS locale.
+- The osx-arm64 lock pins the same R package versions as the Linux lock. It has more packages
+  because the macOS builds pull in their own compiler-runtime and graphics libraries.
+  `r-bench` is the one exception: conda-forge has no osx-arm64 build, and no Studio code uses it.
+- `studio/environment/osx-arm64.pins.txt` is the solve input. Regenerate the lock from it only when
+  deliberately changing versions; the commands are in that file.
+- Reproducibility check: a fresh prefix built from the lock with an empty package cache downloaded
+  and checksum-verified all 208 packages, and the R suite passed in it.
+
+### Linux (x86-64)
+
+```bash
+micromamba create -y -p ./studio-env --file studio/environment/conda-linux-64.lock.txt
+export PATH="$PWD/studio-env/bin:$PATH" LANG=C.UTF-8 LC_ALL=C.UTF-8
+Rscript -e 'shiny::runApp("studio", host = "127.0.0.1", port = 8787, launch.browser = FALSE)'
+```
+
+`studio/dev.sh` also works on Linux: it picks the linux-64 lock and finds either an env named
+`lidar-studio` or `./studio-env`.
+
+### Development commands
+
+`studio/dev.sh` (bash 3.2+, so macOS's built-in bash works) resolves paths from its own location,
+so it can be run from any directory.
+
+| Command | What it does |
+|---|---|
+| `studio/dev.sh setup` | Creates the R env from this platform's lock if it is missing, then `npm ci --prefix studio` and `playwright install chromium`. Safe to rerun. |
+| `studio/dev.sh start [PORT]` | Starts the Studio (default port 8787). |
+| `studio/dev.sh test` | R unit + Shiny server tests (`Rscript studio/tests/testthat.R`). |
+| `studio/dev.sh e2e [URL]` | Browser end-to-end test. With no URL it starts its own Studio on port 8790 (`STUDIO_E2E_PORT`), runs the test, stops the server and reports any R warnings from the server log. With a URL it tests that running instance. |
+| `studio/dev.sh check` | `test`, then `e2e`. |
+| `studio/dev.sh doctor` | Shows the platform, lock, R env, package versions, Node and Playwright that would be used. |
+
+- The R env is found from `STUDIO_ENV` (a prefix), otherwise an env named `lidar-studio` (or
+  `STUDIO_ENV_NAME`) under Miniforge/Mambaforge/Miniconda/micromamba, otherwise `./studio-env`.
+- E2E screenshots and the server log go to `studio/.dev-output/e2e-<timestamp>/`, which is gitignored.
+  The committed walkthrough images in `studio/docs/screenshots/` are never overwritten.
+
+Browser-test tooling: Playwright is pinned exactly (`1.65.2`) in `studio/package.json` and
+`studio/package-lock.json`, and installed into `studio/node_modules/` (gitignored) with
+`npm ci --prefix studio`. `studio/tests/e2e/` and `studio/bench/` both resolve it from there, so no
+`NODE_PATH` is needed. Chromium goes to Playwright's per-user cache (`~/Library/Caches/ms-playwright` on
+macOS).
+
+App settings:
 
 - `STUDIO_DATA_ROOT=/a:/b`: one or more `:`-separated folders searched for experiments laid out like
   Central's `raw_mirror`. The default is `studio/data` (synthetic + fixture only). Data are only read.
 - `STUDIO_SVG_POINT_LIMIT` (default 15000): above this, the Explorer draws a static raster and the
   QC view draws only flagged and selected points.
 
-To regenerate data (deterministic):
+### Regenerating data (deterministic)
 
 ```bash
 Rscript studio/data-raw/make_synthetic.R
@@ -52,7 +115,14 @@ The fixture script runs the **unchanged** Python pipeline on `lidar_analysis/exa
 Its calibration is assumed (the example has no `cart_config.yaml`), so its values check the
 schema, not the science.
 
+The Python used to verify it on macOS is pinned in `studio/environment/fixture-python-requirements.txt`
+(Python 3.12.16; setup commands are in the file's header). This pin set covers Studio tooling only; the
+pipeline's `requirements.txt` stays unpinned. On macOS, both generators reproduced the committed
+`studio/data/` byte for byte.
+
 ## Walkthrough (screenshots from the automated end-to-end run)
+
+Captured on the Linux build machine. The macOS run shows identical data; only font hinting differs.
 
 | | |
 |---|---|
@@ -108,13 +178,18 @@ edited to add the violin analysis.
   orange triangle; one-hue sequential scale; "not observed" is neutral grey). Selection is shown as a
   dark ring, and everything else fades.
 
-## Tests (all executed in this environment)
+## Tests
 
-| Suite | Command | Result |
-|---|---|---|
-| R unit + Shiny server tests | `Rscript studio/tests/testthat.R` | 295 passed, 0 failed |
-| End-to-end linked workflow (Playwright, headless Chromium) | `node studio/tests/e2e/linked_workflow.js http://127.0.0.1:8787 studio/docs/screenshots` | all assertions passed |
-| Reproducible install | fresh prefix from the lock with an empty package cache, then the R suite | 194 packages installed; 295 passed |
+| Suite | Command | Linux x86-64 (original build) | macOS Apple Silicon (2026-12-03) |
+|---|---|---|---|
+| R unit + Shiny server tests | `studio/dev.sh test` | 295 passed, 0 failed | 299 passed, 0 failed |
+| End-to-end linked workflow (Playwright, headless Chromium) | `studio/dev.sh e2e` | all assertions passed | all assertions passed; 0 server warnings |
+| Reproducible install | fresh prefix from the platform lock with an empty package cache, then the R suite | 194 packages installed; 295 passed | 208 packages downloaded; 299 passed |
+| Data generators | rerun both, compare with committed `studio/data/` | deterministic | byte-identical |
+
+The Linux results are from before the violin empty-state test was added (4 new assertions, see below).
+The e2e command used to regenerate the walkthrough images is
+`node studio/tests/e2e/linked_workflow.js http://127.0.0.1:8787 studio/docs/screenshots`.
 
 The R tests cover:
 - missing, `nan` and `inf` values, kept distinct and written back unchanged in CSV
@@ -126,6 +201,12 @@ The R tests cover:
 - selection propagation and isolation between two sessions (`shiny::testServer`)
 - filtered-CSV provenance
 - generator determinism
+- add-on empty states: the violin analysis shows a validation message when nothing is plottable,
+  instead of passing an empty plot to ggplot2. Before this guard, the manual side-colour scale warned
+  "No shared levels found between `names(values)` of the manual scale and the data's fill values"
+  once per e2e run. That happened while the experiment changed and the previous focus date was still
+  selected. The same message now appears when a trait has no finite value on the focus date. Only the
+  empty state changed; computations did not.
 
 The end-to-end run:
 1. Picks the true height outlier in the Explorer (R6-P9, right side, 2026-06-18).
@@ -136,6 +217,11 @@ The end-to-end run:
 6. Loads the fixture.
 
 ## Benchmarks (executed; `studio/docs/benchmarks/`)
+
+The figures below were measured on the original Linux build machine. The scripts also run on macOS:
+memory is read from `/proc` on Linux and from `ps` elsewhere. Memory figures are not comparable across
+platforms (after loading the normal set, the R process measured 171 MB on macOS and 70 MB on Linux), so
+compare runs only within one platform.
 
 Datasets: the normal synthetic set has 1,596 rows, 6 dates and 13 traits. The scale set has 100,450 rows, 25 dates and 32 traits.
 
@@ -168,8 +254,9 @@ Datasets: the normal synthetic set has 1,596 rows, 6 dates and 13 traits. The sc
 
 ## Limitations
 
-- **CRAN blocked here**: the environment is conda-forge only. The lock is linux-64 only. `shinytest2` is not
-  on conda-forge, so UI tests use `testServer` + Playwright instead.
+- **conda-forge only**: CRAN was blocked on the original build machine. Locks exist for linux-64 and
+  osx-arm64 only (see "Install and start"). `shinytest2` is not on conda-forge, so UI tests use
+  `testServer` + Playwright instead.
 - **Identity, trait status and units are provisional** (A1/A2/A4). Units are inferred from column-name
   suffixes.
 - **Scale**: at 100k rows the Explorer's all-dates view becomes a static image (or Plotly).
@@ -179,7 +266,9 @@ Datasets: the normal synthetic set has 1,596 rows, 6 dates and 13 traits. The sc
   selection; it does not remove. ggiraph does not send an event for an empty lasso, so clearing is done with
   "Clear selection".
 - Config comparability across dates is shown (A/B groups and differences), not judged (A6).
-- Not tested: real Central data, multiple concurrent users on one server, Windows/macOS.
+- Platforms: tested on Linux x86-64 and on macOS 26 / Apple Silicon (R and e2e suites, install from
+  lock, data generators). Not tested on Windows, Intel Macs or Linux arm64, with real Central data, or with
+  multiple concurrent users on one server.
 
 ## Approvals and decisions still open (for Matt)
 
@@ -191,10 +280,18 @@ Datasets: the normal synthetic set has 1,596 rows, 6 dates and 13 traits. The sc
 - M2: blocked on M3 (branch `compat-m2-validate-saved`).
 - Deployment: installing the conda lock on Central, port/proxy, and access control. Not done.
 
-## Branches (local only, nothing pushed or merged)
+## Branches (status as of 2026-12-03)
 
-| Branch | Base | Content |
-|---|---|---|
-| `studio-poc` | 2f0f20e | this prototype (all changes under `studio/`) |
-| `compat-remediation` | 2f0f20e | M1, M5, M6, M7, M11 + M3/M4 notes; separate from the prototype |
-| `compat-m2-validate-saved` | `compat-remediation` @ M5 (d30a339) | M2 (604a4cc), blocked on M3 |
+All three branches are pushed to the development fork `co-rtex/lidar_analysis`. None has been merged,
+and nothing has been opened against upstream `Msiebers/lidar_analysis`, whose `main` is still 2f0f20e.
+
+| Branch | Base | Content | Status |
+|---|---|---|---|
+| `studio-poc` | 2f0f20e | this prototype (all changes under `studio/`) | on the fork; under review |
+| `compat-remediation` | 2f0f20e | M1, M5, M6, M7, M11 + M3/M4 notes; separate from the prototype | on the fork; full pytest suite passes (644 passed, 2 skipped) |
+| `compat-m2-validate-saved` | `compat-remediation` @ M5 (d30a339) | M2 (604a4cc) | on the fork; experimental, do not merge (blocked on M3) |
+
+On `main` and `studio-poc`, which contain no compat fixes, the Python suite has 4 failures. They are
+existing upstream failures in `tests/webapp/` (config editor: saved-file parity, ray_box flattening, UI
+metadata coverage), not platform issues, and `compat-remediation` fixes all of them.
+`studio-poc` does not touch Python code.
