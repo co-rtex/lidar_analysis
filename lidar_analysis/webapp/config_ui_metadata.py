@@ -145,6 +145,7 @@ _register(
 _register(
     _basic("split_source", "Splitting method", "How scans are divided into plots: by fixed distance along the row, or by marker files that identify each plant or plot.", S_LAYOUT, ControlType.SELECT, choices=("distance", "plant", "plot")),
     _basic("mark_target_type", "Marker target type", "When splitting by markers, what kind of target each marker identifies.", S_LAYOUT, ControlType.SELECT, choices=("auto", "plant", "plot")),
+    _advanced("plant_window_offsets_u", "Plant window offsets", "Optional [lower, upper] offsets of each plant marker's analysis window, in dim_units (marks.plant_window_offsets_u). Kept as is; edit in the YAML file.", S_LAYOUT, ControlType.RAW),
     _advanced("mark_z_buffer_u", "Marker buffer", "Extra buffer distance added around each marker window, in dim_units.", S_LAYOUT, ControlType.NUMBER),
     _advanced("markers_dirname", "Markers folder name", "Subfolder name (relative to the scan) containing marker files.", S_LAYOUT, ControlType.TEXT),
     _advanced("missing_mark_file", "Missing marker file behavior", "What to do when a plot's marker file is missing.", S_LAYOUT, ControlType.SELECT, choices=("error", "skip", "distance")),

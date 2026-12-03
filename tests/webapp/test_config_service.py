@@ -524,3 +524,29 @@ def test_load_yaml_file_never_writes_anything(tmp_path):
     before_mtime = source.stat().st_mtime
     svc.load_yaml_file(source)
     assert source.stat().st_mtime == before_mtime
+
+
+# --- M1: marks.plant_window_offsets_u round trip ---------------------------------
+
+def test_plant_window_offsets_round_trip_through_ui_representation():
+    raw = {"marks": {"target_type": "plant", "plant_window_offsets_u": [-0.25, 0.25]}}
+    flat = svc.to_ui_representation(raw)
+    assert flat["plant_window_offsets_u"] == [-0.25, 0.25]
+    back = svc.from_ui_representation(flat)
+    assert back["marks"]["plant_window_offsets_u"] == [-0.25, 0.25]
+    assert "plant_window_offsets_u" not in back  # written nested, where the runner reads it first
+    assert svc.validate(back).config.plant_window_offsets_u == (-0.25, 0.25)
+
+
+def test_plant_window_offsets_absent_stays_absent():
+    flat = svc.to_ui_representation({"marks": {"target_type": "plant"}})
+    assert "plant_window_offsets_u" not in flat
+    assert "plant_window_offsets_u" not in svc.from_ui_representation(flat).get("marks", {})
+
+
+def test_real_template_plant_window_offsets_survive_round_trip():
+    raw = svc.load_yaml_file(REAL_TEMPLATE_PATH)
+    original = svc.validate(raw)
+    round_tripped = svc.validate(svc.from_ui_representation(svc.to_ui_representation(raw)))
+    assert original.valid and round_tripped.valid
+    assert round_tripped.config.plant_window_offsets_u == original.config.plant_window_offsets_u

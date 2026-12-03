@@ -73,6 +73,9 @@ MARKS_NESTED_FIELDS: dict[str, str] = {
     "free_marks_as": "free_marks_as",
     "empty_file": "empty_mark_file",
     "buffer_u": "mark_z_buffer_u",
+    # resolve_plant_window_offsets_u() reads marks.plant_window_offsets_u first,
+    # then the top-level key; without this entry an opened file lost the value on save.
+    "plant_window_offsets_u": "plant_window_offsets_u",
 }
 RAY_BOX_NESTED_FIELDS: dict[str, str] = {
     "ground_mode": "ray_box_ground_mode",

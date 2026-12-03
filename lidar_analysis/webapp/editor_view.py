@@ -213,6 +213,8 @@ def build_read_only_items(document: ExperimentConfigDocument) -> list[ReadOnlyIt
         items.append(ReadOnlyItem(key, _yaml_text(value), "Not a recognized top-level key; kept as is."))
     if document.analysis.get("pcl_backend") is not None:
         items.append(ReadOnlyItem("pcl_backend", _yaml_text(document.analysis["pcl_backend"]), "Kept as is."))
+    if document.analysis.get("plant_window_offsets_u") is not None:
+        items.append(ReadOnlyItem("marks.plant_window_offsets_u", _yaml_text(document.analysis["plant_window_offsets_u"]), "Kept as is."))
     return items
 
 

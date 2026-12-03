@@ -68,13 +68,13 @@ def test_specs_never_include_hidden_system_fields():
 
 def test_specs_cover_every_visible_scalar_field():
     """Every non-hidden field is rendered except the ones handled
-    elsewhere: pointcloud_ops (its own pipeline editor), pcl_backend
-    (RAW, read-only display) and use_local_ground_filter (mirrored by
-    apply_ground_filter)."""
+    elsewhere: pointcloud_ops (its own pipeline editor), pcl_backend and
+    plant_window_offsets_u (RAW, read-only display) and
+    use_local_ground_filter (mirrored by apply_ground_filter)."""
     expected = {
         n for n, m in UI_METADATA.items()
         if m.tier is not Tier.HIDDEN_SYSTEM
-    } - {"pointcloud_ops", "pcl_backend", "use_local_ground_filter"}
+    } - {"pointcloud_ops", "pcl_backend", "plant_window_offsets_u", "use_local_ground_filter"}
     assert set(_specs_by_name()) == expected
 
 

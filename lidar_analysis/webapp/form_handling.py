@@ -54,8 +54,9 @@ OUTER_PREFIX = "doc."
 # Rendered somewhere other than the flat field form:
 #   pointcloud_ops          -- ordered pipeline, its own editor
 #   pcl_backend             -- ControlType.RAW, shown read-only
+#   plant_window_offsets_u  -- ControlType.RAW (two-number list), shown read-only
 #   use_local_ground_filter -- second name for apply_ground_filter (see below)
-_NOT_FLAT_FORM_FIELDS = frozenset({"pointcloud_ops", "pcl_backend", "use_local_ground_filter"})
+_NOT_FLAT_FORM_FIELDS = frozenset({"pointcloud_ops", "pcl_backend", "plant_window_offsets_u", "use_local_ground_filter"})
 
 # build_config() reads apply_ground_filter first, then use_local_ground_filter,
 # and sets both AnalysisConfig fields to the same value;
