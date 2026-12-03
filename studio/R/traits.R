@@ -53,7 +53,7 @@ detect_traits <- function(raw) {
   cand <- setdiff(names(raw), META_COLUMNS)
   cand <- cand[!startsWith(cand, ".")]
   rows <- lapply(cand, function(col) {
-    v <- trimws(raw[[col]])
+    v <- trimws(unique(raw[[col]]))
     nonblank <- v[nzchar(v)]
     if (!length(nonblank)) return(NULL)
     if (all(tolower(nonblank) %in% c("true", "false"))) {
@@ -78,7 +78,7 @@ convert_traits <- function(obs, traits) {
       obs[[col]] <- parse_numeric(obs[[col]])
     } else {
       v <- tolower(trimws(obs[[col]]))
-      obs[[col]] <- ifelse(v == "true", TRUE, ifelse(v == "false", FALSE, NA))
+      obs[[col]] <- ifelse(v == "true", TRUE, ifelse(v == "false", FALSE, NA))  # flags: few rows, kept simple
     }
   }
   obs

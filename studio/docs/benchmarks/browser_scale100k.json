@@ -1,0 +1,18 @@
+{
+ "dataset": "scale100k",
+ "reps": 3,
+ "initial_overview_ms": 2131,
+ "explorer_scatter_focus_ms": 683,
+ "explorer_points": 4018,
+ "select_click_to_bar_ms": 618,
+ "fieldmap_tab_ms": 934,
+ "timecourse_tab_ms": 1075,
+ "qc_tab_ms": 2431,
+ "explorer_all_dates_ms": 3046,
+ "explorer_all_dates_mode": "static raster (over SVG limit)",
+ "plotly_all_dates_ms": 4028,
+ "js_heap_mb": 133,
+ "dom_nodes": 10156,
+ "r_server_rss_mb": 1310,
+ "r_server_rss_mb_max": 1454
+}

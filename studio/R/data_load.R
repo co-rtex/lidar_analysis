@@ -32,7 +32,10 @@ file_sha256 <- function(path) {
 
 #' Parse pipeline numeric text. "" and "NA" become NA; "nan" becomes NaN; "inf" Inf.
 parse_numeric <- function(x) {
-  x <- trimws(as.character(x))
+  x <- as.character(x)
+  u <- unique(x)                              # convert each distinct text once
+  if (length(u) < length(x)) return(parse_numeric(u)[match(x, u)])
+  x <- trimws(x)
   low <- tolower(x)
   out <- suppressWarnings(as.numeric(x))
   out[low %in% c("", "na", "none", "null")] <- NA_real_
@@ -43,7 +46,7 @@ parse_numeric <- function(x) {
 }
 
 is_numeric_text <- function(x) {
-  v <- trimws(as.character(x))
+  v <- trimws(unique(as.character(x)))
   v <- v[!(tolower(v) %in% c("", "na", "nan", "inf", "-inf", "+inf", "none", "null"))]
   length(v) > 0 && !anyNA(suppressWarnings(as.numeric(v)))
 }

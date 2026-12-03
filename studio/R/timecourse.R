@@ -50,7 +50,7 @@ series_coverage <- function(obs, dates, trait) {
 #' exactly one finite value. Gaps are never bridged.
 trajectory_segments <- function(obs, dates, trait) {
   o <- obs[obs$date %in% dates & is.finite(obs[[trait]]), , drop = FALSE]
-  cnt <- stats::ave(seq_len(nrow(o)), paste(o$.series_id, o$date), FUN = length)
+  cnt <- occurrence_counts(paste(o$.series_id, o$date))$count
   o <- o[cnt == 1, , drop = FALSE]
   o <- o[order(o$.series_id, o$date), , drop = FALSE]
   di <- match(o$date, dates)

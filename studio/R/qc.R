@@ -30,7 +30,7 @@ coverage_by_date <- function(obs, plot_key, dates) {
                observed_targets = c$observed,
                missing_targets = if (c$has_key) length(c$missing) else NA_integer_,
                unmapped_targets = length(c$extra),
-               targets_with_two_sides = sum(tapply(o$side, o$.target_uid, function(s) length(unique(s)) >= 2)),
+               targets_with_two_sides = sum(table(unique(o[, c(".target_uid", "side")])$.target_uid) >= 2),
                identity_duplicate_rows = nrow(c$identity_duplicates),
                passes = length(unique(o$scan_name)), stringsAsFactors = FALSE)
   }))
@@ -49,21 +49,37 @@ point_balance <- function(rows) {
 }
 
 #' Port of JS pairedPassCoverage(): balance per pass (scan_name), mapped rows only, and the
-#' "shared positions" variant (positions seen from both sides in that pass).
+#' "shared positions" variant (positions seen from both sides in that pass). Vectorised;
+#' tests/testthat/test-qc-timecourse.R checks it against a direct loop over point_balance().
 paired_pass_balance <- function(obs_date) {
   d <- obs_date[obs_date$.mapped & nzchar(trimws(obs_date$scan_name)), , drop = FALSE]
   if (!nrow(d)) return(list(passes = data.frame(), stats = trait_summary(numeric()),
                             shared_stats = trait_summary(numeric())))
-  passes <- do.call(rbind, lapply(split(d, d$scan_name), function(rows) {
-    bal <- point_balance(rows)
-    pos <- split(rows[!is.na(rows$.position), , drop = FALSE], rows$.position[!is.na(rows$.position)])
-    shared <- Filter(function(rr) is.finite(point_balance(rr)$ratio), pos)
-    sb <- point_balance(if (length(shared)) do.call(rbind, shared) else rows[0, , drop = FALSE])
-    data.frame(scan_name = rows$scan_name[1], left_points = bal$left, right_points = bal$right,
-               left_windows = bal$positions_left, right_windows = bal$positions_right,
-               ratio = bal$ratio, smaller_side = bal$smaller, shared_positions = length(shared),
-               shared_ratio = sb$ratio, stringsAsFactors = FALSE)
-  }))
+  side <- tolower(trimws(as.character(d$side)))
+  ok <- side %in% c("left", "right") & is.finite(d$points) & d$points >= 0
+  pts <- ifelse(ok, d$points, 0)
+  scans <- sort(unique(d$scan_name))
+  sum_by <- function(v, s, g) { x <- tapply(v[side == s], factor(g[side == s], levels = unique(g)), sum); x[is.na(x)] <- 0; x }
+  left <- sum_by(pts, "left", d$scan_name)[scans]; right <- sum_by(pts, "right", d$scan_name)[scans]
+  nleft <- sum_by(as.numeric(ok), "left", d$scan_name)[scans]; nright <- sum_by(as.numeric(ok), "right", d$scan_name)[scans]
+  ratio_of <- function(l, r) { lo <- pmin(l, r); ifelse(lo > 0, lo / pmax(l, r), NaN) }
+  smaller <- ifelse(pmin(left, right) == 0 | left == right, "\u2014", ifelse(left < right, "Left", "Right"))
+  # shared positions: scan x position with a positive total on both sides
+  hp <- !is.na(d$.position)
+  sp <- paste(d$scan_name, d$.position)[hp]
+  sp_levels <- unique(sp)
+  pl <- tapply(ifelse(side[hp] == "left", pts[hp], 0), factor(sp, sp_levels), sum)
+  pr <- tapply(ifelse(side[hp] == "right", pts[hp], 0), factor(sp, sp_levels), sum)
+  shared <- pmin(pl, pr) > 0
+  sp_scan <- d$scan_name[hp][match(sp_levels, sp)]
+  shl <- tapply(ifelse(shared, pl, 0), factor(sp_scan, scans), sum); shr <- tapply(ifelse(shared, pr, 0), factor(sp_scan, scans), sum)
+  nsh <- tapply(as.integer(shared), factor(sp_scan, scans), sum)
+  shl[is.na(shl)] <- 0; shr[is.na(shr)] <- 0; nsh[is.na(nsh)] <- 0L
+  passes <- data.frame(scan_name = scans, left_points = as.numeric(left), right_points = as.numeric(right),
+                       left_windows = as.integer(nleft), right_windows = as.integer(nright),
+                       ratio = as.numeric(ratio_of(left, right)), smaller_side = as.character(smaller),
+                       shared_positions = as.integer(nsh), shared_ratio = as.numeric(ratio_of(shl, shr)),
+                       stringsAsFactors = FALSE)
   ord <- order(ifelse(is.finite(passes$ratio), passes$ratio, Inf), passes$scan_name)
   passes <- passes[ord, , drop = FALSE]; rownames(passes) <- NULL
   list(passes = passes, stats = trait_summary(passes$ratio), shared_stats = trait_summary(passes$shared_ratio))

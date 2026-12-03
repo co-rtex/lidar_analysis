@@ -1,0 +1,18 @@
+{
+ "dataset": "normal",
+ "reps": 3,
+ "initial_overview_ms": 1360,
+ "explorer_scatter_focus_ms": 380,
+ "explorer_points": 274,
+ "select_click_to_bar_ms": 249,
+ "fieldmap_tab_ms": 389,
+ "timecourse_tab_ms": 702,
+ "qc_tab_ms": 874,
+ "explorer_all_dates_ms": 463,
+ "explorer_all_dates_mode": "interactive SVG",
+ "plotly_all_dates_ms": 946,
+ "js_heap_mb": 38,
+ "dom_nodes": 7551,
+ "r_server_rss_mb": 310,
+ "r_server_rss_mb_max": 318
+}

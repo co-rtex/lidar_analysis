@@ -53,17 +53,24 @@ qc_server <- function(id, ctx) {
       shiny::validate(shiny::need(nrow(o) > 0, "No finite values."))
       o$.y <- o[[input$trait]]; o$.tip <- paste0(obs_tooltip(o, input$trait), "<br>QC: ", o$.qc_status)
       o$.flag <- ifelse(o$.qc_outlier == "", "within fences", paste("outlier", o$.qc_outlier))
+      # Large data: draw every outlier, but not every in-fence point (boxes still use all values).
+      pts <- if (nrow(o) > SVG_POINT_LIMIT) o[o$.flag != "within fences" | o$.obs_id %in% ctx$selection(), ] else o
       ggplot2::ggplot(o, ggplot2::aes(date, .y)) +
         ggplot2::geom_boxplot(outlier.shape = NA, fill = "#EEF0E8", colour = MUTED, width = 0.6, linewidth = 0.35) +
-        ggiraph::geom_point_interactive(ggplot2::aes(colour = .flag, data_id = .obs_id, tooltip = .tip, size = .flag),
+        ggiraph::geom_point_interactive(data = pts, ggplot2::aes(colour = .flag, data_id = .obs_id, tooltip = .tip, size = .flag),
                                         position = ggplot2::position_jitter(width = 0.15, height = 0, seed = 4), alpha = 0.8) +
         ggplot2::scale_colour_manual(values = c("within fences" = "#B9C2B4", "outlier high" = QC_COLOURS[["outlier high"]],
                                                 "outlier low" = QC_COLOURS[["outlier low"]]), name = NULL) +
         ggplot2::scale_size_manual(values = c("within fences" = 0.8, "outlier high" = 2.4, "outlier low" = 2.4), guide = "none") +
-        ggplot2::labs(x = NULL, y = trait_axis_label(input$trait), caption = figure_caption(ctx$exp(), "observation")) +
+        ggplot2::labs(x = NULL, y = trait_axis_label(input$trait),
+                      subtitle = if (nrow(pts) < nrow(o)) sprintf("%s observations: boxes use all; only outliers and selected points drawn", format(nrow(o), big.mark = ",")),
+                      caption = figure_caption(ctx$exp(), "observation")) +
         theme_studio(12) + ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
     })
-    dist_ids <- shiny::reactive(ctx$obs_scope()$.obs_id)
+    dist_ids <- shiny::reactive({
+      o <- qc_flags(ctx$obs_scope(), input$trait)
+      if (nrow(o) > SVG_POINT_LIMIT) o$.obs_id[o$.qc_outlier != ""] else o$.obs_id
+    })
     output$dist <- ggiraph::renderGirafe(studio_girafe(dist_gg(), intersect(ctx$selection(), dist_ids()), width = 6, height = 4.6))
     observe_girafe_selection(input, "dist", dist_ids, ctx$selection)
 

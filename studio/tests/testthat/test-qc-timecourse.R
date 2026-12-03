@@ -47,3 +47,33 @@ test_that("cohort_filter: series vs target unit", {
   expect_equal(nrow(cohort_filter(o, d, "height_m", "series")), 0)
   expect_equal(nrow(cohort_filter(o, d, "height_m", "target")), 2)
 })
+
+# Direct port of the JS loop (pairedPassCoverage), kept here as the reference for the vectorised version.
+paired_pass_reference <- function(obs_date) {
+  d <- obs_date[obs_date$.mapped & nzchar(trimws(obs_date$scan_name)), , drop = FALSE]
+  do.call(rbind, lapply(split(d, d$scan_name), function(rows) {
+    bal <- point_balance(rows)
+    pos <- split(rows[!is.na(rows$.position), , drop = FALSE], rows$.position[!is.na(rows$.position)])
+    shared <- Filter(function(rr) is.finite(point_balance(rr)$ratio), pos)
+    sb <- point_balance(if (length(shared)) do.call(rbind, shared) else rows[0, , drop = FALSE])
+    data.frame(scan_name = rows$scan_name[1], left_points = bal$left, right_points = bal$right,
+               left_windows = bal$positions_left, right_windows = bal$positions_right, ratio = bal$ratio,
+               smaller_side = bal$smaller, shared_positions = length(shared), shared_ratio = sb$ratio)
+  }))
+}
+test_that("vectorised paired_pass_balance equals the JS-style loop on every synthetic date", {
+  e <- load_experiment(SYN_DIR)
+  for (d in e$dates$date) {
+    od <- e$obs[e$obs$date == d, ]
+    od$points[sample(nrow(od), 3)] <- c(NA, -1, NaN)   # invalid point counts must be ignored identically
+    v <- paired_pass_balance(od)$passes
+    r <- paired_pass_reference(od); r <- r[match(v$scan_name, r$scan_name), ]; rownames(r) <- NULL
+    expect_equal(v, r, info = d)
+  }
+})
+test_that("occurrence_counts equals ave()", {
+  k <- c("a", "b", "a", "c", "a", "b")
+  oc <- occurrence_counts(k)
+  expect_equal(oc$count, stats::ave(seq_along(k), k, FUN = length))
+  expect_equal(oc$occurrence, stats::ave(seq_along(k), k, FUN = seq_along))
+})

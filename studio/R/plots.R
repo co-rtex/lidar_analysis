@@ -118,8 +118,7 @@ field_map_layout <- function(obs_date, plot_key) {
   d$.gx <- if (use_key) d$breeder_row else d$.row
   d$.gy <- if (use_key) d$breeder_range else d$.position
   if (nrow(d)) {
-    k <- stats::ave(seq_len(nrow(d)), paste(d$.target_uid, d$side), FUN = seq_along)
-    n <- stats::ave(seq_len(nrow(d)), paste(d$.target_uid, d$side), FUN = length)
+    oc <- occurrence_counts(paste(d$.target_uid, d$side)); k <- oc$occurrence; n <- oc$count
     left <- d$side == "left"
     d$xmin <- ifelse(left, d$.gx - 0.46, d$.gx + 0.02); d$xmax <- ifelse(left, d$.gx - 0.02, d$.gx + 0.46)
     d$ymin <- d$.gy - 0.45 + (k - 1) * 0.9 / n; d$ymax <- d$.gy - 0.45 + k * 0.9 / n

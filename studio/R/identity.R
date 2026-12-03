@@ -23,11 +23,21 @@ TARGET_ID_REGEX <- "^([0-9]+)_(?:(plant|plot)_)?([0-9]+)$"
 #' Parse target_id into row, position and kind. Unparseable ids give NA.
 parse_target_id <- function(target_id) {
   target_id <- as.character(target_id)
-  m <- regmatches(target_id, regexec(TARGET_ID_REGEX, target_id, perl = TRUE))
+  u <- unique(target_id)                      # parse each distinct id once
+  m <- regmatches(u, regexec(TARGET_ID_REGEX, u, perl = TRUE))
   row <- vapply(m, function(x) if (length(x)) as.integer(x[2]) else NA_integer_, integer(1))
   kind <- vapply(m, function(x) if (length(x) && nzchar(x[3])) x[3] else NA_character_, character(1))
   pos <- vapply(m, function(x) if (length(x)) as.integer(x[4]) else NA_integer_, integer(1))
-  data.frame(row = row, position = pos, kind = kind, stringsAsFactors = FALSE)
+  i <- match(target_id, u)
+  data.frame(row = row[i], position = pos[i], kind = kind[i], stringsAsFactors = FALSE)
+}
+
+#' Count and running occurrence number of each value (same result as ave(..., FUN = length / seq_along)).
+occurrence_counts <- function(key) {
+  idx <- match(key, unique(key))
+  ord <- order(idx, seq_along(idx))
+  occ <- integer(length(idx)); occ[ord] <- sequence(rle(idx[ord])$lengths)
+  list(count = tabulate(idx)[idx], occurrence = occ)
 }
 
 #' Pipeline observation key as one string.
@@ -43,9 +53,9 @@ identity_key <- function(df) {
 #' every row stays individually addressable, and .dup_count records the collision.
 add_identity <- function(df) {
   key <- identity_key(df)
-  occurrence <- stats::ave(seq_along(key), key, FUN = seq_along)
+  oc <- occurrence_counts(key); occurrence <- oc$occurrence
   df$.identity_key <- key
-  df$.dup_count <- as.integer(stats::ave(seq_along(key), key, FUN = length))
+  df$.dup_count <- as.integer(oc$count)
   df$.obs_id <- ifelse(occurrence > 1, paste0(key, "#", occurrence), key)
   parsed <- parse_target_id(df$target_id)
   df$.row <- parsed$row

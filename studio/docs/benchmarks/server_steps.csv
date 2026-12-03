@@ -1,0 +1,31 @@
+"dataset","step","median_ms","max_ms"
+"normal (synthetic)","filter_focus_date",1,13
+"normal (synthetic)","filter_all",0,1
+"normal (synthetic)","summary_by_side_focus",2,16
+"normal (synthetic)","summary_all_by_date",8,8
+"normal (synthetic)","qc_flags_all",5,33
+"normal (synthetic)","coverage_by_date",11,26
+"normal (synthetic)","paired_pass_focus",5,38
+"normal (synthetic)","trend_summary",17,28
+"normal (synthetic)","cohort_series",2,7
+"normal (synthetic)","trajectory_segments",7,20
+"normal (synthetic)","paired_dates",4,17
+"normal (synthetic)","corr_matrix_core",2,16
+"normal (synthetic)","plot_scatter_focus_svg",213,842
+"normal (synthetic)","plot_fieldmap_focus_svg",153,251
+"normal (synthetic)","plot_timecourse_trends_only_svg",157,234
+"scale (~100k rows)","filter_focus_date",7,7
+"scale (~100k rows)","filter_all",7,8
+"scale (~100k rows)","summary_by_side_focus",2,3
+"scale (~100k rows)","summary_all_by_date",42,44
+"scale (~100k rows)","qc_flags_all",107,109
+"scale (~100k rows)","coverage_by_date",391,417
+"scale (~100k rows)","paired_pass_focus",12,12
+"scale (~100k rows)","trend_summary",103,107
+"scale (~100k rows)","cohort_series",81,87
+"scale (~100k rows)","trajectory_segments",964,1129
+"scale (~100k rows)","paired_dates",47,48
+"scale (~100k rows)","corr_matrix_core",10,10
+"scale (~100k rows)","plot_scatter_focus_svg",255,255
+"scale (~100k rows)","plot_fieldmap_focus_svg",326,331
+"scale (~100k rows)","plot_timecourse_trends_only_svg",228,313
